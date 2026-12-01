@@ -1,0 +1,27 @@
+rules_version = '2';
+
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    // Permite al usuario acceder a sus propias imagenes.
+    match /imagenes/{userId}/{archivo} {
+
+      allow read: if request.auth != null
+        && request.auth.uid == userId;
+
+      // Solo permite imagenes de hasta 5 MB.
+      allow create, update: if request.auth != null
+        && request.auth.uid == userId
+        && request.resource.size <= 5 * 1024 * 1024
+        && request.resource.contentType.matches('image/.*');
+
+      allow delete: if request.auth != null
+        && request.auth.uid == userId;
+    }
+
+    // Bloquea cualquier otra ruta de almacenamiento.
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}
